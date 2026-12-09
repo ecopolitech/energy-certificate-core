@@ -58,3 +58,26 @@ Gains, additional transmission and ventilation coefficients are supplied, not
 looked up. Multi-zone, common networks, central coils and operational setback
 calculations remain in the core but are not exposed by this first MCP contract.
 A remote transport and connector deployment are separate work.
+
+## Cloudflare pilot
+
+`wrangler.jsonc` enables only the account's standard `workers.dev` route
+at `/mcp`. It does not set custom domains, attach storage, enable preview
+URLs or deploy from GitHub Actions. The HTTP adapter is stateless, accepts
+only JSON POST requests up to 64 KiB, and refuses calls without the
+configured `MCP_BEARER_TOKEN`.
+
+For local development, put a test-only 64-digit lowercase hex token
+in the ignored `.dev.vars` file and run `npm run dev:worker`.
+For a deployment, set the secret to a random 32-byte value encoded as
+lowercase hex. On the first upload pass a private JSON file containing
+`MCP_BEARER_TOKEN` via `npx wrangler deploy --secrets-file <file>`;
+never commit the file. To rotate an existing secret manually, run
+`npx wrangler secret put MCP_BEARER_TOKEN` and supply the new value.
+
+Use Streamable HTTP and send the token in the
+`Authorization: Bearer <token>` header, not in the URL. This shared secret
+is intended for a controlled pilot; clients that only support interactive
+OAuth need a separate integration. The Worker does not log request bodies.
+Cloudflare invocation logs provide CPU time for pilot requests. Do not put
+audit data in headers, URLs or query strings.

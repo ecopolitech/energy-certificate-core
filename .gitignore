@@ -1,3 +1,9 @@
 node_modules/
 coverage/
 .DS_Store
+
+# Local Worker secrets and state
+.env*
+.dev.vars*
+.wrangler/
+dist/
