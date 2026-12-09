@@ -4,8 +4,11 @@ A deterministic TypeScript calculation core for building energy performance. It 
 
 The core covers wall/window transmission, monthly heating and cooling demand for independent
 thermal zones, selected engineering systems, and an annual energy assessment draft. It accepts
-prepared inputs and has no runtime dependencies. For the boundaries of multi-zone demand and
+prepared inputs; its calculation modules have no runtime dependencies. For the boundaries of multi-zone demand and
 system grouping, see [multi-zone demand](docs/multi-zone-demand.md).
+
+The local [MCP adapter](docs/mcp-tools.md) exposes `validate_inputs` and `calculate`
+so an auditor's agent can check structured data and request a draft assessment.
 
 ## Verify
 

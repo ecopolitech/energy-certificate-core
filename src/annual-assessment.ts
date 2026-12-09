@@ -27,6 +27,7 @@ const deliveredFactors = {
   'ambient-renewable': [0, 1, 0],
 } as const;
 export type DeliveredCarrier = keyof typeof deliveredFactors;
+export const deliveredCarriers = Object.freeze(Object.keys(deliveredFactors) as DeliveredCarrier[]);
 export type ElectricityExportKind =
   'not-reused' | 'temporarily-exported' | 'excluded-from-building-assessment';
 export type EnergyClass = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
