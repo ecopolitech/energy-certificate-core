@@ -8,8 +8,10 @@ utilization factor, raw and reported demand per month, and annual totals. Formul
 (3), (5), (7)–(10), (25)–(26), (56), (67)–(80), (82) and (89) are used within this
 scope. There is no fixed heating or cooling calendar.
 
-The supported scenario is continuous fixed setpoints, a constant weekly occupied
-fraction, with no night cooling or long shutdowns. Central preheating and
+The base scenario uses continuous fixed setpoints and a constant weekly occupied
+fraction, with no night cooling or long shutdowns. A separate optional
+[operational heating schedule](operational-heating-schedule.md) models weekly
+setbacks outside certification. Central preheating and
 precooling loads may now be supplied from the
 [central supply-air calculation](central-supply-air.md).
 Solar gains, climate, adjusted ventilation and the contributions outside walls and

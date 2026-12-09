@@ -1,5 +1,13 @@
 import type { SingleZoneEnvelopeResult } from './envelope.ts';
 import {
+  HOURS_PER_WEEK,
+  REFERENCE_TIME_CONSTANT_HOURS,
+  intermittentHeatingReduction,
+  resolveHeatingSchedule,
+  type HeatingScheduleResult,
+  type OperationalHeatingSchedule,
+} from './heating-schedule.ts';
+import {
   finiteNonNegative,
   positive,
   sourced,
@@ -30,6 +38,8 @@ export interface MonthlyDemandInput {
   readonly occupiedInternalGainsWPerM2: SourcedNumber;
   readonly occupiedHoursPerWeek: SourcedNumber;
   readonly heating: ZoneModeInput;
+  /** Operational estimates only; omit for certification (§13.1.3). */
+  readonly operationalHeatingSchedule?: OperationalHeatingSchedule;
   readonly cooling: ZoneModeInput;
   /** The published §12.3 does not cover γC > 1. Extension is never an implicit default. */
   readonly coolingAboveUnity: 'reject' | 'extend-equation-73';
@@ -47,6 +57,7 @@ export interface ModeMonthResult {
   readonly gainToTransferRatio: number | null;
   readonly utilizationFactor: number;
   readonly centralSupplyAirKwh: number;
+  readonly heatingReductionFactor?: number;
   readonly rawDemandKwh: number;
   readonly demandKwh: number;
   readonly usedCoolingExtension: boolean;
@@ -58,14 +69,13 @@ export interface MonthlyDemandResult {
   readonly heatingTimeConstantHours: number;
   readonly coolingTimeConstantHours: number;
   readonly heatingExponent: number;
+  readonly heatingSchedule?: HeatingScheduleResult;
   readonly coolingExponent: number;
   readonly months: readonly { month: number; heating: ModeMonthResult; cooling: ModeMonthResult }[];
   readonly annualHeatingDemandKwh: number;
   readonly annualCoolingDemandKwh: number;
 }
 
-const HOURS_PER_WEEK = 168;
-const REFERENCE_TIME_CONSTANT_HOURS = 15;
 const WATT_HOURS_PER_KWH = 1000;
 const SMALL_DEMAND_KWH_PER_M2 = 0.1;
 
@@ -112,6 +122,7 @@ function calculateModeMonth(
     exponent: number;
     cutoffKwh: number;
     centralSupplyAirKwh: number;
+    intermittentHeating?: { timeConstantHours: number; normalFraction: number };
     coolingAboveUnity: MonthlyDemandInput['coolingAboveUnity'];
   },
 ): ModeMonthResult {
@@ -143,7 +154,20 @@ function calculateModeMonth(
     mode === 'heating'
       ? totalHeatTransferKwh - utilizationFactor * totalGainsKwh - centralSupplyAirKwh
       : totalGainsKwh - utilizationFactor * (totalHeatTransferKwh + centralSupplyAirKwh);
-  const rawDemandKwh = Math.max(0, finite(balance, 'demandKwh'));
+  const continuousDemandKwh = Math.max(0, finite(balance, 'demandKwh'));
+  let heatingReductionFactor: number | undefined;
+  if (values.intermittentHeating !== undefined) {
+    if (ratio === null && continuousDemandKwh > 0)
+      throw new RangeError(
+        `Heating month ${values.month}: intermittent adjustment requires a defined gain-to-transfer ratio`,
+      );
+    heatingReductionFactor = intermittentHeatingReduction(
+      ratio ?? 0,
+      values.intermittentHeating.timeConstantHours,
+      values.intermittentHeating.normalFraction,
+    );
+  }
+  const rawDemandKwh = continuousDemandKwh * (heatingReductionFactor ?? 1);
 
   return {
     transmissionKwh,
@@ -155,13 +179,14 @@ function calculateModeMonth(
     gainToTransferRatio: ratio,
     utilizationFactor,
     centralSupplyAirKwh,
+    ...(heatingReductionFactor === undefined ? {} : { heatingReductionFactor }),
     rawDemandKwh,
     demandKwh: rawDemandKwh <= values.cutoffKwh ? 0 : rawDemandKwh,
     usedCoolingExtension,
   };
 }
 
-/** Monthly sensible demand for one zone, with continuous setpoints and no night cooling. */
+/** Monthly sensible demand for one zone, with optional operational heating schedule, no night cooling. */
 export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemandResult {
   if (input.months.length !== 12) throw new RangeError('Expected 12 months in calendar order');
   const floorAreaM2 = positive(input.envelope.conditionedFloorAreaM2, 'conditionedFloorAreaM2');
@@ -202,6 +227,14 @@ export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemand
 
   const heating = modeContext(input.heating, 'heating');
   const cooling = modeContext(input.cooling, 'cooling');
+  const heatingSchedule =
+    input.operationalHeatingSchedule === undefined
+      ? undefined
+      : resolveHeatingSchedule(
+          input.operationalHeatingSchedule,
+          heating.setpoint,
+          heating.timeConstant,
+        );
   const months = input.months.map((month, index) => {
     if (month.month !== index + 1) throw new RangeError(`Expected calendar month ${index + 1}`);
     const hours = sourced(month.hours, `month ${month.month}.hours`);
@@ -213,7 +246,14 @@ export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemand
     const internalGainsKwh = (meanInternalPowerW * hours) / WATT_HOURS_PER_KWH;
 
     function runMode(mode: Mode, context: typeof heating, solar: SourcedNumber): ModeMonthResult {
-      const deltaTime = ((context.setpoint - outdoor) * hours) / WATT_HOURS_PER_KWH;
+      const schedule = mode === 'heating' ? heatingSchedule : undefined;
+      const coilLoad = month.centralSupplyAirKwh?.[mode] ?? 0;
+      if (schedule !== undefined && schedule.strategy !== 'continuous' && coilLoad !== 0)
+        throw new RangeError(
+          'Operational heating schedules with central preheating are not supported',
+        );
+      const setpoint = schedule?.effectiveSetpointC ?? context.setpoint;
+      const deltaTime = ((setpoint - outdoor) * hours) / WATT_HOURS_PER_KWH;
       return calculateModeMonth(mode, {
         month: month.month,
         transmissionKwh: finite(transmissionWPerK * deltaTime, 'transmissionKwh'),
@@ -222,7 +262,15 @@ export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemand
         solarGainsKwh: sourcedFinite(solar, `month ${month.month}.${mode}SolarGainsKwh`),
         exponent: context.exponent,
         cutoffKwh,
-        centralSupplyAirKwh: month.centralSupplyAirKwh?.[mode] ?? 0,
+        centralSupplyAirKwh: coilLoad,
+        ...(schedule?.strategy === 'intermittent'
+          ? {
+              intermittentHeating: {
+                timeConstantHours: context.timeConstant,
+                normalFraction: schedule.normalFraction,
+              },
+            }
+          : {}),
         coolingAboveUnity: input.coolingAboveUnity,
       });
     }
@@ -239,6 +287,7 @@ export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemand
     heatingTimeConstantHours: heating.timeConstant,
     coolingTimeConstantHours: cooling.timeConstant,
     heatingExponent: heating.exponent,
+    ...(heatingSchedule === undefined ? {} : { heatingSchedule }),
     coolingExponent: cooling.exponent,
     months,
     annualHeatingDemandKwh: finite(
