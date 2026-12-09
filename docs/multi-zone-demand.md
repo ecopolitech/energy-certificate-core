@@ -32,5 +32,6 @@ The groups describe to which combination each zone's full assessed demand belong
 They do not divide a zone by served volume between multiple combinations (§6.4.1),
 deduce equipment schedules, allocate consumption of a generator shared across
 different combinations, or sum pump/fan energy. Shared equipment must be accounted
-for only once in the downstream delivered-energy ledger. Annual classification is
-still computed from that ledger, not from the demand sums.
+for only once in the downstream delivered-energy ledger. For the separately modelled case of one heating network serving two zones, see
+[shared heating](shared-heating-system.md). Annual classification is still
+computed from the ledger, not from the demand sums.
