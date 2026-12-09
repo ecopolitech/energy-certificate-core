@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "mcp": "node src/mcp/stdio.ts",
     "check:worker": "wrangler deploy --dry-run --outdir dist",
-    "dev:worker": "wrangler dev"
+    "dev:worker": "wrangler dev",
+    "deploy:worker": "wrangler deploy"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
