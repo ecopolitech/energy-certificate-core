@@ -9,7 +9,9 @@ utilization factor, raw and reported demand per month, and annual totals. Formul
 scope. There is no fixed heating or cooling calendar.
 
 The supported scenario is continuous fixed setpoints, a constant weekly occupied
-fraction, and no central air preheating/precooling, night cooling or long shutdowns.
+fraction, with no night cooling or long shutdowns. Central preheating and
+precooling loads may now be supplied from the
+[central supply-air calculation](central-supply-air.md).
 Solar gains, climate, adjusted ventilation and the contributions outside walls and
 windows enter as sourced data, not implicit zeros or estimates. The separate
 `ventilationConductance` helper implements (27)–(28) from prepared airflows and the

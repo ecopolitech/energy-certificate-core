@@ -13,6 +13,8 @@ export interface MonthClimateAndGains {
   readonly outdoorTemperatureC: SourcedNumber;
   readonly heatingSolarGainsKwh: SourcedNumber;
   readonly coolingSolarGainsKwh: SourcedNumber;
+  /** Optional calculated central-coil load under §9.4, not delivered energy. */
+  readonly centralSupplyAirKwh?: { readonly heating: number; readonly cooling: number };
 }
 
 export interface ZoneModeInput {
@@ -44,6 +46,7 @@ export interface ModeMonthResult {
   readonly totalGainsKwh: number;
   readonly gainToTransferRatio: number | null;
   readonly utilizationFactor: number;
+  readonly centralSupplyAirKwh: number;
   readonly rawDemandKwh: number;
   readonly demandKwh: number;
   readonly usedCoolingExtension: boolean;
@@ -108,6 +111,7 @@ function calculateModeMonth(
     solarGainsKwh: number;
     exponent: number;
     cutoffKwh: number;
+    centralSupplyAirKwh: number;
     coolingAboveUnity: MonthlyDemandInput['coolingAboveUnity'];
   },
 ): ModeMonthResult {
@@ -131,10 +135,14 @@ function calculateModeMonth(
     ratio,
     exponent,
   );
+  const centralSupplyAirKwh = finiteNonNegative(
+    values.centralSupplyAirKwh,
+    `month ${values.month} ${mode} central supply air energy`,
+  );
   const balance =
     mode === 'heating'
-      ? totalHeatTransferKwh - utilizationFactor * totalGainsKwh
-      : totalGainsKwh - utilizationFactor * totalHeatTransferKwh;
+      ? totalHeatTransferKwh - utilizationFactor * totalGainsKwh - centralSupplyAirKwh
+      : totalGainsKwh - utilizationFactor * (totalHeatTransferKwh + centralSupplyAirKwh);
   const rawDemandKwh = Math.max(0, finite(balance, 'demandKwh'));
 
   return {
@@ -146,13 +154,14 @@ function calculateModeMonth(
     totalGainsKwh,
     gainToTransferRatio: ratio,
     utilizationFactor,
+    centralSupplyAirKwh,
     rawDemandKwh,
     demandKwh: rawDemandKwh <= values.cutoffKwh ? 0 : rawDemandKwh,
     usedCoolingExtension,
   };
 }
 
-/** Monthly sensible demand for one zone, with continuous setpoints and no central pretreatment or night cooling. */
+/** Monthly sensible demand for one zone, with continuous setpoints and no night cooling. */
 export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemandResult {
   if (input.months.length !== 12) throw new RangeError('Expected 12 months in calendar order');
   const floorAreaM2 = positive(input.envelope.conditionedFloorAreaM2, 'conditionedFloorAreaM2');
@@ -213,6 +222,7 @@ export function calculateMonthlyDemand(input: MonthlyDemandInput): MonthlyDemand
         solarGainsKwh: sourcedFinite(solar, `month ${month.month}.${mode}SolarGainsKwh`),
         exponent: context.exponent,
         cutoffKwh,
+        centralSupplyAirKwh: month.centralSupplyAirKwh?.[mode] ?? 0,
         coolingAboveUnity: input.coolingAboveUnity,
       });
     }

@@ -1,6 +1,6 @@
 import { finiteNonNegative } from './numeric-input.ts';
 
-const AIR_HEAT_CAPACITY_WH_PER_M3K = 0.336;
+export const AIR_HEAT_CAPACITY_WH_PER_M3K = 0.336;
 
 export interface VentilationConductanceInput {
   readonly timeAveragedVentilationM3PerHour: number;
