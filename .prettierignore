@@ -1,3 +1,5 @@
 coverage/
 dist/
 package-lock.json
+
+.wrangler/
