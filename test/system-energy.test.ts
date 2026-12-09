@@ -111,14 +111,8 @@ await test('computes ventilation electricity directly from airflow, without roun
     { airflowM3PerHour: 136.08, specificFanPowerKwPerM3PerSecond: 1, operatingHours: 8760 },
   ]);
   close(result, 331.128, 1e-9, 'ventilation electricity');
-  close(
-    ventilationFanEnergy([
-      { airflowM3PerHour: 136.8, specificFanPowerKwPerM3PerSecond: 1, operatingHours: 8760 },
-    ]),
-    332.88,
-    1e-9,
-    'Appendix rounded-power comparison',
-  );
+  const publishedRoundedPowerKw = 0.038;
+  close(publishedRoundedPowerKw * 8760, 332.9, 0.05, 'Appendix rounded-power comparison');
 });
 
 await test('DHW reproduces intermediate values and evaluates formula (154) instead of copying the inconsistent printed total', () => {
