@@ -62,8 +62,8 @@ A remote transport and connector deployment are separate work.
 ## Cloudflare pilot
 
 `wrangler.jsonc` enables only the account's standard `workers.dev` route
-at `/mcp`. It does not set custom domains, attach storage, enable preview
-URLs or deploy from GitHub Actions. The HTTP adapter is stateless, accepts
+at `/mcp`. It does not set custom domains, attach storage or enable preview
+URLs. The HTTP adapter is stateless, accepts
 only JSON POST requests up to 64 KiB, and refuses calls without the
 configured `MCP_BEARER_TOKEN`.
 
@@ -81,3 +81,17 @@ is intended for a controlled pilot; clients that only support interactive
 OAuth need a separate integration. The Worker does not log request bodies.
 Cloudflare invocation logs provide CPU time for pilot requests. Do not put
 audit data in headers, URLs or query strings.
+
+## Deployment from GitHub
+
+The Check workflow verifies pull requests and pushes to `main`. Only a
+successful `main` push can run the deployment job; merging a PR produces
+such a push. Deployments are serialized, and rerunning a superseded commit
+does not redeploy it.
+
+Set the GitHub environment `cloudflare-production` to allow only the
+`main` branch. Configure the environment variable `CLOUDFLARE_ACCOUNT_ID`
+and the environment secret `CLOUDFLARE_API_TOKEN` with a deployment token
+scoped to the existing Worker. This token is not the MCP bearer token:
+`MCP_BEARER_TOKEN` stays in Cloudflare, is required by Wrangler, and is not
+replaced by subsequent deploys.
