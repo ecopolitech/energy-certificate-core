@@ -2,9 +2,10 @@
 
 A deterministic TypeScript calculation core for building energy performance. It is not an official certificate issuer.
 
-The first slice calculates annual auxiliary energy for heating distribution under DSTU
-9190:2022 equation (117). It accepts already selected factors, has no runtime dependencies,
-and returns unrounded kWh/year. It does not calculate a whole building or generate a report.
+The core covers wall/window transmission, monthly heating and cooling demand for independent
+thermal zones, selected engineering systems, and an annual energy assessment draft. It accepts
+prepared inputs and has no runtime dependencies. For the boundaries of multi-zone demand and
+system grouping, see [multi-zone demand](docs/multi-zone-demand.md).
 
 ## Verify
 
