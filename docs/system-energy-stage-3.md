@@ -2,7 +2,7 @@
 
 The reference scope is the five systems in the DSTU 9190:2022 Appendix В building.
 The module takes resolved inputs with units in the field names, does not infer equipment
-or table selections, and keeps useful demand, primary system input and auxiliary
+or table selections, and keeps useful demand, system energy input and auxiliary
 electricity separate. It is not a certification calculation by itself.
 
 | System           | Covered path                                                                                                                                         | Source                                                                        |
