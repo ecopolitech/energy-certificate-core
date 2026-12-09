@@ -172,8 +172,13 @@ export function evaluateAudit(input: unknown) {
     });
     return { ok: false as const, issues };
   }
+  return calculateValidatedAudit(parsed.data);
+}
+
+/** Called only after the input schema has accepted the data. */
+export function calculateValidatedAudit(input: AuditInput) {
   try {
-    return { ok: true as const, report: report(parsed.data) };
+    return { ok: true as const, report: report(input) };
   } catch (error) {
     if (!(error instanceof SectionInputError)) throw error;
     return {

@@ -13,7 +13,9 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "mcp": "node src/mcp/stdio.ts"
+    "mcp": "node src/mcp/stdio.ts",
+    "check:worker": "wrangler deploy --dry-run --outdir dist",
+    "dev:worker": "wrangler dev"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -23,7 +25,8 @@
     "eslint-config-prettier": "10.2.0",
     "prettier": "3.10.2",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "wrangler": "4.172.1"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
