@@ -51,6 +51,7 @@ function synthetic(heatingKwh = 800): AssessmentInput {
 await test('groups carriers, subtracts electricity exports and keeps class independent of auxiliary use', () => {
   const result = annualAssessment(synthetic());
   assert.equal(result.annual.usefulDemandKwh, 740);
+  assert.deepEqual(result.usefulDemandByServiceKwh, synthetic().needs);
   assert.equal(result.annual.deliveredKwh, 975);
   assert.equal(result.annual.exportedKwh, 25);
   near(result.annual.nonRenewablePrimaryKwh, 1385);
@@ -224,9 +225,28 @@ await test('builds the report for the same Appendix B building across the previo
     exportedElectricity: [],
     referenceLimit: null,
   });
-  near(report.annual.deliveredKwh, 172425.78193886392);
-  near(report.annual.primaryKwh, 302507.59289040463);
-  near(report.annual.co2Kg, 55277.31335394329);
+  near(report.annual.deliveredKwh, 172425.81305433385);
+  near(report.annual.primaryKwh, 302507.6696790847);
+  near(report.annual.co2Kg, 55277.926421920216);
   near(report.classification.observed, (heating.annualUseKwh + cooling.useKwh) / 1372.5);
   assert.equal(report.classification.result, null);
+});
+
+await test('groups repeated flows and keeps central conditioning separate from class', () => {
+  const base = synthetic();
+  const result = annualAssessment({
+    ...base,
+    delivered: [
+      ...base.delivered,
+      { service: 'heating', component: 'main', carrier: 'district-heating', energyKwh: 200 },
+      { service: 'centralPreheating', component: 'main', carrier: 'fossil-gas', energyKwh: 100 },
+    ],
+  });
+  assert.equal(
+    result.serviceRows.find((row) => row.service === 'heating')?.carriers[0]?.mainKwh,
+    1000,
+  );
+  assert.equal(result.classification.observed, 100);
+  assert.equal(result.classification.result?.energyClass, 'C');
+  assert.equal(result.annual.deliveredKwh, 1275);
 });
