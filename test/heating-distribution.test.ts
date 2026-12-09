@@ -24,7 +24,10 @@ test('returns the reference energy at reference hours and unit multipliers', () 
 });
 
 test('zero annual operating hours produces zero auxiliary energy', () => {
-  assert.equal(annualHeatingDistributionAuxiliaryEnergyKwh({ ...input, annualOperatingHours: 0 }), 0);
+  assert.equal(
+    annualHeatingDistributionAuxiliaryEnergyKwh({ ...input, annualOperatingHours: 0 }),
+    0,
+  );
 });
 
 for (const [field, value] of [
@@ -36,20 +39,21 @@ for (const [field, value] of [
   ['referenceEnergyKwhAt5000Hours', Number.POSITIVE_INFINITY],
 ] as const) {
   test(`rejects invalid ${field} (${value})`, () => {
-    assert.throws(
-      () => annualHeatingDistributionAuxiliaryEnergyKwh({ ...input, [field]: value }),
-      { name: 'RangeError', message: new RegExp(field) },
-    );
+    assert.throws(() => annualHeatingDistributionAuxiliaryEnergyKwh({ ...input, [field]: value }), {
+      name: 'RangeError',
+      message: new RegExp(field),
+    });
   });
 }
 
 test('rejects a non-finite result', () => {
   assert.throws(
-    () => annualHeatingDistributionAuxiliaryEnergyKwh({
-      ...input,
-      referenceEnergyKwhAt5000Hours: Number.MAX_VALUE,
-      serviceAreaRatio: 20,
-    }),
+    () =>
+      annualHeatingDistributionAuxiliaryEnergyKwh({
+        ...input,
+        referenceEnergyKwhAt5000Hours: Number.MAX_VALUE,
+        serviceAreaRatio: 20,
+      }),
     { name: 'RangeError', message: /finite energy/ },
   );
 });
