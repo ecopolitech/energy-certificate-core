@@ -1,10 +1,6 @@
-export interface SourcedNumber {
-  readonly value: number;
-  readonly source: {
-    readonly kind: 'measurement' | 'document' | 'reference' | 'assumption';
-    readonly reference: string;
-  };
-}
+import { finiteNonNegative, positive, sourced, type SourcedNumber } from './numeric-input.ts';
+
+export type { SourcedNumber } from './numeric-input.ts';
 
 export type SurfaceGeometry =
   | { readonly kind: 'area'; readonly areaM2: SourcedNumber }
@@ -72,29 +68,6 @@ export interface SingleZoneEnvelopeResult {
     readonly windowTransmissionWPerK: number;
     readonly wallAndWindowTransmissionWPerK: number;
   };
-}
-
-const sourceKinds = ['measurement', 'document', 'reference', 'assumption'] as const;
-
-function finiteNonNegative(value: number, field: string): number {
-  if (!Number.isFinite(value) || value < 0) {
-    throw new RangeError(`${field} must be finite and non-negative`);
-  }
-  return value;
-}
-
-function positive(value: number, field: string): number {
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new RangeError(`${field} must be finite and positive`);
-  }
-  return value;
-}
-
-function sourced(input: SourcedNumber, field: string, allowZero = false): number {
-  if (!sourceKinds.includes(input.source?.kind) || !input.source.reference.trim()) {
-    throw new TypeError(`${field} requires a valid source and a non-empty reference`);
-  }
-  return allowZero ? finiteNonNegative(input.value, field) : positive(input.value, field);
 }
 
 function surfaceArea(geometry: SurfaceGeometry, field: string): number {
