@@ -22,9 +22,8 @@ const climateRows = [
   [-2.5, 744, 318.2, 442.9],
 ] as const;
 
-export function appendixBMonthlyInput(): MonthlyDemandInput {
+export function appendixBZoneDemandInput(): Omit<MonthlyDemandInput, 'envelope'> {
   return {
-    envelope: calculateSingleZoneEnvelope(appendixBEnvelope.input),
     remainingTransmissionWPerK: stated(197.35, 'Table В.2: roof 39.21, door 3.90, ground 154.24'),
     heatCapacityWhPerM2K: stated(50, '§В.8.2'),
     occupiedInternalGainsWPerM2: stated(5.8, '§В.6.1'),
@@ -40,6 +39,13 @@ export function appendixBMonthlyInput(): MonthlyDemandInput {
       heatingSolarGainsKwh: stated(heatingSolar, 'Table В.6'),
       coolingSolarGainsKwh: stated(coolingSolar, 'Table В.7'),
     })),
+  };
+}
+
+export function appendixBMonthlyInput(): MonthlyDemandInput {
+  return {
+    ...appendixBZoneDemandInput(),
+    envelope: calculateSingleZoneEnvelope(appendixBEnvelope.input),
   };
 }
 
